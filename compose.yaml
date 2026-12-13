@@ -3,6 +3,16 @@ services:
     build: .
     ports:
       - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/config', timeout=2).close()"
+      interval: 3s
+      timeout: 4s
+      retries: 12
+      start_period: 5s
     environment:
       FORGE_MODEL: ${FORGE_MODEL:-}
       FORGE_BASE_URL: ${FORGE_BASE_URL:-http://host.docker.internal:11434/v1}

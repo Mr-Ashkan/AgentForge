@@ -37,9 +37,7 @@ jobs:
       - run: npm run build --prefix web
       - run: npx playwright install --with-deps chromium --only-shell
         working-directory: web
-      - run: docker compose up --build -d
-      - name: Wait for the dashboard
-        run: curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/api/config
+      - run: docker compose up --build --wait --wait-timeout 75
       - run: npm test --prefix web
       - if: failure()
         run: docker compose logs
