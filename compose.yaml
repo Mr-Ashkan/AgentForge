@@ -1,0 +1,17 @@
+services:
+  workbench:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      FORGE_MODEL: ${FORGE_MODEL:-}
+      FORGE_BASE_URL: ${FORGE_BASE_URL:-http://host.docker.internal:11434/v1}
+      FORGE_API_KEY: ${FORGE_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

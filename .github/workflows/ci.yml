@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.25"
+      - run: uv sync --frozen --python ${{ matrix.python }}
+      - run: uv run --frozen ruff check agentforge tests
+      - run: uv run --frozen ruff format --check agentforge tests
+      - run: uv run --frozen pytest -q
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web
+      - run: npm run build --prefix web
+      - run: npx playwright install --with-deps chromium --only-shell
+        working-directory: web
+      - run: docker compose up --build -d
+      - name: Wait for the dashboard
+        run: curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/api/config
+      - run: npm test --prefix web
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down

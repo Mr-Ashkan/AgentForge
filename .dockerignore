@@ -1,0 +1,17 @@
+**
+!pyproject.toml
+!uv.lock
+!agentforge/
+!agentforge/**
+!web/
+!web/index.html
+!web/package.json
+!web/package-lock.json
+!web/vite.config.ts
+!web/tsconfig.json
+!web/src/
+!web/src/**
+!web/public/
+!web/public/**
+**/__pycache__/
+**/*.pyc
