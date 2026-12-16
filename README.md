@@ -93,6 +93,8 @@ flowchart LR
 
 LangGraph carries the plan, architecture, source and review notes between roles. FastAPI streams run snapshots to a React + TypeScript dashboard over Server-Sent Events. Reopen a run to see its complete timeline, or stop it without losing its recorded events.
 
+To check a run against handoff and timing rules, use [TraceCheck](https://github.com/Mr-Ashkan/codex-sandbox#use-agentforge-directly) with the JSON from `GET /api/runs/{id}`. It runs locally and counts repeat visits to a role separately from consecutive activity messages.
+
 **Scope:** a local, single-user workbench, not an authenticated public service. Run one server process. The latest 30 runs are stored in memory, up to three active at once. Restarting clears history. Custom projects are limited to standard-library Python and three fixed filenames. Static checks do not guarantee correctness or safety. Review downloaded code before running it in an isolated environment.
 
 ## Checks

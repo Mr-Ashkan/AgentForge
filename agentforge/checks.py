@@ -9,6 +9,44 @@ from .catalog import EXAMPLES, ROOT
 from .provider import RunError
 
 
+def _has_test_case(tree: ast.Module) -> bool:
+    """Recognize common unittest imports and base classes without loading the file."""
+    namespaces: set[str] = set()
+    bases: dict[str, bool] = {}  # Class name -> runs coroutine methods
+    classes = {"TestCase": False, "IsolatedAsyncioTestCase": True}
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            namespaces.update(
+                alias.asname or alias.name for alias in node.names if alias.name == "unittest"
+            )
+        elif isinstance(node, ast.ImportFrom) and node.module == "unittest" and not node.level:
+            for alias in node.names:
+                if alias.name in classes:
+                    bases[alias.asname or alias.name] = classes[alias.name]
+        elif isinstance(node, ast.ClassDef):
+            kinds = []
+            for base in node.bases:
+                if isinstance(base, ast.Name) and base.id in bases:
+                    kinds.append(bases[base.id])
+                elif (
+                    isinstance(base, ast.Attribute)
+                    and isinstance(base.value, ast.Name)
+                    and base.value.id in namespaces
+                    and base.attr in classes
+                ):
+                    kinds.append(classes[base.attr])
+            if not kinds:
+                continue
+            bases[node.name] = any(kinds)
+            for method in node.body:
+                supported = isinstance(method, ast.FunctionDef) or (
+                    bases[node.name] and isinstance(method, ast.AsyncFunctionDef)
+                )
+                if supported and method.name.startswith("test_"):
+                    return True
+    return False
+
+
 def inspect_source(source: str, *, tests: bool = False) -> list[str]:
     try:
         tree = ast.parse(source)
@@ -21,19 +59,15 @@ def inspect_source(source: str, *, tests: bool = False) -> list[str]:
         if isinstance(node, ast.Import):
             imports.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                issues.append("Use absolute imports for this standalone project.")
+                continue
             imports.add((node.module or "").split(".")[0])
     other = imports - sys.stdlib_module_names - ({"main"} if tests else set())
     if other:
         issues.append("Use standard library imports only: " + ", ".join(sorted(other))[:240])
-    if tests:
-        has_cases = any(
-            isinstance(child, ast.FunctionDef) and child.name.startswith("test_")
-            for node in tree.body
-            if isinstance(node, ast.ClassDef)
-            for child in node.body
-        )
-        if not has_cases or not {"unittest", "main"} <= imports:
-            issues.append("Expected unittest methods and imports for main and unittest.")
+    if tests and ("main" not in imports or not _has_test_case(tree)):
+        issues.append("Import main and define a test_ method in a unittest.TestCase subclass.")
     return issues
 
 

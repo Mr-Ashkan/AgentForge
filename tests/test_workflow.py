@@ -77,6 +77,32 @@ def test_validate_test_layout():
     assert inspect_source("import main", tests=True)
 
 
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import unittest, main\nclass Example:\n    def test_x(self): pass",
+        "import unittest, main\nclass Example(unittest.TestCase):\n    async def test_x(self): pass",
+        "import unittest, main\nclass Example(unittest.TestCase):\n    def helper(self): pass",
+        "import unittest\nfrom . import main\nclass T(unittest.TestCase):\n    def test_x(self): pass",
+    ],
+)
+def test_rejects_non_runnable_unit_test_layouts(source):
+    assert inspect_source(source, tests=True)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import unittest as ut, main\nclass Checks(ut.TestCase):\n    def test_x(self): pass",
+        "from unittest import TestCase as Case\nfrom main import x\nclass C(Case):\n    def test_x(self): pass",
+        "import unittest, main\nclass C(unittest.IsolatedAsyncioTestCase):\n    async def test_x(self): pass",
+        "import unittest, main\nclass Base(unittest.TestCase): pass\nclass C(Base):\n    def test_x(self): pass",
+    ],
+)
+def test_accepts_unittest_aliases_async_and_derived_cases(source):
+    assert inspect_source(source, tests=True) == []
+
+
 @pytest.mark.parametrize("ok", [True, False])
 def test_provider_contract(monkeypatch, ok):
     original = httpx.AsyncClient

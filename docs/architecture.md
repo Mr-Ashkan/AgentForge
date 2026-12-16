@@ -31,7 +31,7 @@ Use the returned ID to follow the stream. Each data frame replaces the previous 
 ## Boundaries
 
 - The Manager defines up to six criteria. The Architect designs a single module. The Developer writes the implementation and documentation. The Reviewer inspects the source and may request one revision. A second rejection ends the run.
-- The Tester supplies a unittest module. Source and tests are compiled without executing the resulting code objects. Only bundled demos can launch unittest, in a fixed example directory. Import checks are diagnostics, not a sandbox.
+- The Tester supplies a unittest module. Source and tests are compiled without executing the resulting code objects. The static check looks for an import of `main` and a `test_` method on a `unittest.TestCase` subclass. It recognizes common aliases and `IsolatedAsyncioTestCase` for async tests. Dynamic test factories are outside its scope. Only bundled demos can launch unittest, in a fixed example directory. Import checks are diagnostics, not a sandbox.
 - Custom requests use a server-configured endpoint and Pydantic response schemas. A successful custom run typically uses five model calls, up to seven with a revision. The overall timeout is seven minutes. Stopping a run cancels local work but may not stop processing at a remote provider.
 - ZIP member names are fixed to `main.py`, `test_main.py`, and `README.md`. Responses are rendered as text and never used as paths or shell commands.
 - The in-memory registry evicts the oldest finished run at capacity. No database or background queue is required. Do not run multiple workers against this registry.
